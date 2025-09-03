@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memory King By Lionel Siddhartha O. Maharjan</title>
+<style>
+body {
+  font-family: 'Comic Sans MS', cursive, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: 20px;
+  transition: background 0.5s;
+}
+h1,h2,p { text-align: center; }
+h1 { color: #FF6F61; font-size: 2.5em; }
+.controls { margin-bottom: 10px; }
+button {
+  padding: 8px 12px;
+  margin: 0 5px;
+  font-size: 1em;
+  cursor: pointer;
+  border-radius: 10px;
+  border: none;
+  background: #FFD93D;
+  color: #333;
+  box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+  transition: transform 0.2s;
+}
+button:hover { transform: scale(1.1); }
+.game-container {
+  display: grid;
+  grid-gap: 10px;
+  justify-content: center;
+  margin-top: 10px;
+}
+.card {
+  width: 100px;
+  height: 100px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 2.5em;
+  color: white;
+  cursor: pointer;
+  border-radius: 15px;
+  box-shadow: 0 5px 10px rgba(0,0,0,0.3);
+  transition: transform 0.3s, background 0.3s;
+}
+.card.flipped {
+  transform: rotateY(360deg);
+  cursor: default;
+  background: #FFF3C4;
+}
+.card.matched {
+  animation: bounce 0.5s;
+  transform: scale(1.2);
+}
+@keyframes bounce {
+  0% {transform:scale(1);}
+  50% {transform:scale(1.3);}
+  100% {transform:scale(1.2);}
+}
+.feedback { font-size: 1.2em; margin: 10px; color: #333; }
+.confetti-piece {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  opacity: 0.8;
+  animation: fall 1s linear forwards;
+}
+@keyframes fall { to { transform: translateY(200px) rotate(360deg); opacity: 0; } }
+#themeSelection { margin-bottom: 20px; }
+#themeSelection button { background: #FF69B4; color: white; }
+#themeSelection button.boy { background: #1E90FF; color: white; }
+#introScreen, #endScreen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+</style>
+</head>
+<body>
+
+<div id="introScreen">
+  <h1>Memory King</h1>
+  <p>By Lionel Siddhartha O. Maharjan</p>
+  <p>“Hello kids! Let’s have fun and improve your memory! 🎉”</p>
+  <button id="startGameBtn">Start Game</button>
+</div>
+
+<div id="themeSelection" style="display:none;">
+  <p>Choose Theme:</p>
+  <button id="girlBtn">Girl (Pink)</button>
+  <button id="boyBtn" class="boy">Boy (Blue)</button>
+</div>
+
+<div class="controls" style="display:none;">
+  <button id="mainMenuBtn">Main Menu</button>
+  <button id="restartBtn">Restart Level</button>
+  <div class="feedback" id="levelFeedback"></div>
+  <div class="feedback" id="timerDisplay">Level: 1 | Time: 0s | Attempts: 0</div>
+</div>
+
+<div class="game-container" id="game"></div>
+
+<div id="endScreen" style="display:none;">
+  <h1>🎉 Congratulations! 🎉</h1>
+  <p>You completed all 10 levels!</p>
+  <p id="finalFeedback">“Always believe in yourself and keep learning new things! 💡”</p>
+  <p>- Lionel Siddhartha O. Maharjan</p>
+  <button id="restartAllBtn">Play Again</button>
+</div>
+
+<script>
+// Levels definition
+const levels = [
+  { emojis: ['🍎','🍌','🍇','🍉'], back: '#A8E6CF' },
+  { emojis: ['🐶','🐱','🦊','🐰','🐵'], back: '#FFD3B6' },
+  { emojis: ['🧸','🚗','🪀','🎨','🪁'], back: '#D3D3D3' },
+  { emojis: ['🐠','🐬','🐳','🦈','🐙'], back: '#C1E1FF' },
+  { emojis: ['🍔','🍕','🌭','🍿','🥨'], back:'#FAD0C4' },
+  { emojis: ['⚽','🏀','🏈','🎾','🏐'], back:'#D4C1EC'},
+  { emojis: ['🚗','🚌','🚓','🚑','🚒'], back:'#FFFACD'},
+  { emojis: ['🌸','🌼','🌻','🌺','🌹'], back:'#FFEBE8'},
+  { emojis: ['🐶','🐱','🐭','🐹','🐰'], back:'#E0FFE0'},
+  { emojis: ['🍎','🍊','🍌','🍉','🍇'], back:'#FFE4E1'}
+];
+
+let levelIndex = 0, flippedCards = [], matchedPairs = 0, cards = [], theme="girl";
+let attempts = 0, totalTime = 0, levelStartTime=0, levelTimer=null, levelSeconds=0;
+
+const gameContainer=document.getElementById('game');
+const restartBtn=document.getElementById('restartBtn');
+const mainMenuBtn=document.getElementById('mainMenuBtn');
+const themeSelection=document.getElementById('themeSelection');
+const girlBtn=document.getElementById('girlBtn');
+const boyBtn=document.getElementById('boyBtn');
+const levelFeedback=document.getElementById('levelFeedback');
+const timerDisplay=document.getElementById('timerDisplay');
+const introScreen=document.getElementById('introScreen');
+const startGameBtn=document.getElementById('startGameBtn');
+const endScreen=document.getElementById('endScreen');
+const finalFeedback=document.getElementById('finalFeedback');
+const restartAllBtn=document.getElementById('restartAllBtn');
+
+startGameBtn.addEventListener('click', ()=>{ introScreen.style.display='none'; themeSelection.style.display='block'; });
+girlBtn.addEventListener('click', ()=>startGame('girl'));
+boyBtn.addEventListener('click', ()=>startGame('boy'));
+restartAllBtn.addEventListener('click', ()=>{ introScreen.style.display='block'; endScreen.style.display='none'; });
+
+function startGame(selectedTheme){
+  theme=selectedTheme;
+  themeSelection.style.display='none';
+  document.querySelector('.controls').style.display='block';
+  document.body.style.background = theme==='girl'?'pink':'lightblue';
+  levelIndex=0; totalTime=0; endScreen.style.display='none';
+  initLevel(levelIndex);
+}
+
+function initLevel(index){
+  if(index>=levels.length){
+    gameContainer.innerHTML='';
+    document.querySelector('.controls').style.display='none';
+    finalFeedback.textContent=`Total time: ${totalTime}s | Great job! 🎉💡`;
+    endScreen.style.display='flex'; return;
+  }
+  const level=levels[index];
+  gameContainer.innerHTML=''; flippedCards=[]; matchedPairs=0; attempts=0;
+  levelFeedback.textContent=''; levelSeconds=0; levelStartTime=0;
+  if(levelTimer) clearInterval(levelTimer);
+
+  // Progressive card count
+  let numCards=10;
+  if(index>=4 && index<=6) numCards=12;
+  else if(index>=7 && index<=8) numCards=14;
+  else if(index===9) numCards=16;
+
+  const symbols=[...level.emojis,...level.emojis].slice(0,numCards);
+  cards=symbols.sort(()=>0.5-Math.random());
+
+  const columns=Math.min(cards.length/2,5);
+  gameContainer.style.gridTemplateColumns=`repeat(${columns},80px)`;
+
+  cards.forEach(symbol=>{
+    const card=createCard(symbol,level.back);
+    gameContainer.appendChild(card);
+  });
+
+  // Show level on screen
+  timerDisplay.textContent=`Level: ${levelIndex+1} | Time: 0s | Attempts: 0`;
+}
+
+function createCard(symbol, backColor){
+  const card=document.createElement('div');
+  card.classList.add('card'); card.dataset.symbol=symbol; card.textContent=''; card.style.background=backColor;
+  card.addEventListener('click', ()=>{
+    if(levelStartTime===0){
+      levelStartTime=Date.now();
+      levelTimer=setInterval(()=>{
+        levelSeconds=Math.round((Date.now()-levelStartTime)/1000);
+        timerDisplay.textContent=`Level: ${levelIndex+1} | Time: ${levelSeconds}s | Attempts: ${attempts}`;
+      },1000);
+    }
+    if(card.classList.contains('flipped')||flippedCards.length===2) return;
+    card.classList.add('flipped'); card.textContent=symbol; card.style.background='#FFF3C4';
+    flippedCards.push(card); attempts++;
+    timerDisplay.textContent=`Level: ${levelIndex+1} | Time: ${levelSeconds}s | Attempts: ${attempts}`;
+    if(flippedCards.length===2) setTimeout(checkMatch,500);
+  });
+  return card;
+}
+
+function checkMatch(){
+  const [card1, card2]=flippedCards;
+  if(card1.dataset.symbol===card2.dataset.symbol){
+    matchedPairs++; card1.classList.add('matched'); card2.classList.add('matched'); confettiEffect();
+    if(matchedPairs===cards.length/2){
+      clearInterval(levelTimer); totalTime+=levelSeconds;
+      let message='';
+      if(attempts<=cards.length) message='Awesome memory! 🌟🚀';
+      else if(attempts<=cards.length*2) message='Great job! 🎉 Keep it up!';
+      else message='You did it! 💪✨';
+      levelFeedback.textContent=`Level ${levelIndex+1} completed in ${levelSeconds}s with ${attempts} attempts. ${message}`;
+      setTimeout(()=>{ levelIndex++; initLevel(levelIndex); },1500);
+    }
+  }else{
+    if(navigator.vibrate) navigator.vibrate(200);
+    card1.classList.remove('flipped'); card1.textContent=''; card2.classList.remove('flipped'); card2.textContent='';
+    const level=levels[levelIndex]; card1.style.background=level.back; card2.style.background=level.back;
+    const messages=['Oops! Try again! 🌟','You can do it! 💪✨','Keep going! 🏃‍♂️💨','Nice effort! 🌈','Almost there! 👏'];
+    levelFeedback.textContent=messages[Math.floor(Math.random()*messages.length)];
+  }
+  flippedCards=[];
+}
+
+function confettiEffect(){
+  let pieces = Math.min(50, cards.length*3); // bigger level = more confetti
+  for(let i=0;i<pieces;i++){
+    const confetti=document.createElement('div');
+    confetti.classList.add('confetti-piece');
+    confetti.style.left=Math.random()*window.innerWidth+'px';
+    confetti.style.background=`hsl(${Math.random()*360},100%,50%)`;
+    document.body.appendChild(confetti);
+    setTimeout(()=>confetti.remove(),1000);
+  }
+}
+
+// Controls
+restartBtn.addEventListener('click',()=>initLevel(levelIndex));
+mainMenuBtn.addEventListener('click',()=>{
+  themeSelection.style.display='block';
+  document.querySelector('.controls').style.display='none';
+  gameContainer.innerHTML=''; document.body.style.background='';
+});
+</script>
+</body>
+</html>
